@@ -137,17 +137,13 @@ footer p a{display:inline-block;padding:3px 0}
 .passo .conteudo>h3{margin-top:30px}
 .passo .conteudo>h3+.detalhes{margin-top:14px}
 .passo .conteudo>.foto{margin-top:34px;aspect-ratio:16/8;border:1px solid var(--linha);border-radius:var(--raio)}
-/* vantagens: placas inclinadas, como as barras do trilho */
-.vantagens{list-style:none;margin:0;padding:0;display:flex;gap:9px;overflow:hidden;border:1px solid var(--linha);border-radius:var(--raio);background:#2f7a35}
-.vantagens li{flex:1 1 0;transform:skewX(-10deg);background:linear-gradient(170deg,#143218,#071008 78%)}
-.vantagens li:first-child{margin-left:-40px;padding-left:40px}
-.vantagens li:last-child{margin-right:-40px;padding-right:40px}
+/* benefícios: faixa plana, com um traço verde por item */
+.vantagens{list-style:none;margin:0 calc(var(--margem)*-1);padding:40px var(--margem);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(16px,2vw,32px);background:#060d06;border-block:1px solid var(--linha)}
+.vantagens li{border-left:3px solid var(--verde);padding-left:clamp(12px,1.3vw,18px)}
+.vantagens svg{display:block;width:34px;height:34px;color:var(--verde)}
+.vantagens h3{margin:14px 0 6px;color:var(--verde);font-size:clamp(1.2rem,1.9vw,1.65rem);font-weight:700;line-height:1.15}
+.vantagens p{margin:0;font-size:1rem;line-height:1.5}
 .titulo-beneficios{margin:0 0 30px}
-.vantagens li>div{transform:skewX(10deg);height:100%;padding:32px 16px 34px 30px}
-.vantagens svg{display:block;width:64px;height:64px;color:var(--verde)}
-.vantagens b{display:block;color:var(--verde);font-size:3.5rem;font-weight:700;line-height:64px;letter-spacing:-.04em}
-.vantagens h3{margin:24px 0 10px;font-size:clamp(1.05rem,1.4vw,1.25rem);font-weight:700;line-height:1.25;min-height:2.5em}
-.vantagens p{margin:0;font-size:.95rem;line-height:1.5}
 .duas{display:grid;grid-template-columns:1fr 1.3fr;gap:24px clamp(28px,5vw,80px);padding-block:80px 48px}
 .duas p+p{margin-top:18px}
 .titulo{padding-block:90px 10px}
@@ -173,13 +169,11 @@ summary:hover{color:var(--verde)}
 details p{padding:0 0 22px 20px}
 
 @media(max-width:900px){
-  .vantagens{flex-direction:column;gap:0;background:linear-gradient(170deg,#143218,#071008)}
-  .vantagens li,.vantagens li:first-child,.vantagens li:last-child{transform:none;margin:0;padding:0;background:none}
-  .vantagens li+li{border-top:1px solid var(--linha)}
-  .vantagens li>div{transform:none;padding:22px;display:grid;grid-template-columns:60px 1fr;gap:18px}
-  .vantagens svg{width:50px;height:50px}
-  .vantagens b{font-size:2.1rem;line-height:50px}
-  .vantagens h3{margin:0 0 6px;font-size:1.15rem;min-height:0}
+  .vantagens{grid-template-columns:minmax(0,1fr);gap:28px;padding-block:32px}
+  .vantagens li{display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:center}
+  .vantagens svg{width:30px;height:30px}
+  .vantagens h3{margin:0;font-size:1.45rem}
+  .vantagens p{grid-column:1/-1;margin-top:8px}
   .duas{grid-template-columns:minmax(0,1fr);padding-block:56px 30px}
   .titulo{padding-top:60px}
   .nota .moldura{min-height:0}
