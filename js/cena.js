@@ -1,4 +1,4 @@
-// Cena 3D: um notebook que se desmonta e um desktop gamer, modelados em código.
+// Cena 3D: um notebook que se desmonta, um desktop gamer e o logo da SkyNet, modelados em código.
 // app.js diz qual pose cada trecho da página pede; aqui interpolamos entre elas.
 const Cena = (() => {
   const tela = document.getElementById('cena');
@@ -266,6 +266,84 @@ const Cena = (() => {
     const vidro = new T.Mesh(new T.PlaneGeometry(C, A), new T.MeshStandardMaterial({ color: 0x122213, transparent: true, opacity: .12, roughness: .05, metalness: 1 })); vidro.position.z = B / 2 + .03; pc.add(vidro);
     }
 
+  // ---------- logo da SkyNet ----------
+  // só é montado na página Sobre. As coordenadas são os pixels do logo original; o centro do triângulo fica em (565, 430).
+  let marca3d = null;
+  function montarLogo() {
+    const K = 3.5 / 670, X = x => (x - 565) * K, Y = y => (430 - y) * K, ESP = .34;
+    // polígono com cantos arredondados: cada ponto é [x, y, raio]
+    const poligono = pts => {
+      const v = pts.map(([x, y, r = 5]) => ({ p: new T.Vector2(X(x), Y(y)), r: r * K })), s = new T.Shape(), n = v.length, saida = [];
+      v.forEach(({ p, r }, i) => {
+        const a = v[(i + n - 1) % n].p.clone().sub(p).normalize(), b = v[(i + 1) % n].p.clone().sub(p).normalize(), meio = Math.acos(a.dot(b)) / 2, d = r / Math.tan(meio);
+        const c = a.clone().add(b).normalize().multiplyScalar(r / Math.sin(meio)).add(p), ini = a.multiplyScalar(d).add(p), fim = b.multiplyScalar(d).add(p);
+        const q0 = Math.atan2(ini.y - c.y, ini.x - c.x); let dq = Math.atan2(fim.y - c.y, fim.x - c.x) - q0; dq = Math.atan2(Math.sin(dq), Math.cos(dq));
+        const m = r > .1 ? 20 : 4; for (let k = 0; k <= m; k++) saida.push(new T.Vector2(c.x + Math.cos(q0 + dq * k / m) * r, c.y + Math.sin(q0 + dq * k / m) * r));
+      });
+      return s.setFromPoints(saida);
+    };
+    const g = new T.Group(), eixo = grupo(g); cena.add(g);
+    const corpo = new T.MeshPhysicalMaterial({ color: 0x26332a, metalness: .7, roughness: .42, clearcoat: .6, clearcoatRoughness: .25, envMapIntensity: 1.2 });
+    const lateral = new T.MeshStandardMaterial({ color: 0x5d6a60, metalness: 1, roughness: .26 });
+    const matBorda = new T.MeshBasicMaterial({ color: 0x2f9a37, toneMapped: false });
+    const bloco = (pts, dir, giro) => {
+      const o = grupo(eixo), f = poligono(pts), geo = new T.ExtrudeGeometry(f, { depth: ESP, bevelEnabled: true, bevelSize: .022, bevelThickness: .03, bevelOffset: -.03, bevelSegments: 4 }); geo.translate(0, 0, -ESP / 2);
+      const m = malha(geo, [corpo, lateral], 0, 0, 0, o); m.castShadow = m.receiveShadow = true;
+      const volta = new T.CatmullRomCurve3(f.getPoints().slice(0, -1).map(v => new T.Vector3(v.x, v.y, ESP / 2 + .012)), true, 'catmullrom', 0); malha(new T.TubeGeometry(volta, 160, .0075, 6, true), matBorda, 0, 0, 0, o); o.userData = { dir, giro, f }; return o;
+    };
+    const R = 59;
+    const trilha = bloco([[500, 213], [568, 340], [606, 395], [708, 577], [553, 577], [480, 687], [230, 687, R]], [-.62, -.12, .5], [.1, -.3, .05]);
+    const topo = bloco([[565, 99, R], [668, 280], [606, 395], [568, 340], [500, 213]], [.05, .66, .12], [-.28, .1, -.06]);
+    const direita = bloco([[668, 280], [838, 577], [708, 577], [606, 395]], [.72, .16, -.3], [.06, .34, -.05]);
+    const base3 = bloco([[838, 577], [900, 687, R], [480, 687], [553, 577]], [.4, -.6, .2], [.3, .1, .04]);
+    const FRENTE = ESP / 2 + .03;
+
+    // trilhas do circuito: barras em relevo, com juntas redondas, ilhas cheias e anéis de solda
+    const LINHAS = [
+      [[498, 222], [540, 292]], [[488, 238], [568, 375], [568, 463], [548, 486], [375, 486], [285, 605]], [[473, 264], [520, 345]], [[590, 372], [590, 480], [562, 508], [390, 508], [360, 548], [360, 600], [320, 645], [320, 677]],
+      [[612, 420], [612, 485], [572, 530], [490, 530]], [[462, 528], [405, 528], [383, 552], [383, 610], [356, 648]], [[410, 377], [425, 391], [492, 391], [513, 410]], [[385, 428], [405, 428], [418, 413], [478, 413], [500, 435]],
+      [[368, 444], [442, 444]], [[425, 466], [368, 466], [300, 570]], [[446, 320], [478, 365], [522, 365]], [[429, 566], [429, 622], [383, 660], [383, 677]], [[479, 591], [430, 660], [430, 677]],
+      [[655, 555], [530, 555], [515, 573], [515, 602], [462, 675]], [[638, 502], [598, 541]], [[618, 553], [638, 528], [672, 528]], [[334, 583], [300, 626]],
+    ].map(l => l.map(([x, y]) => [Math.max(x, 500 - (y - 213) * .57 + 13), y]));
+    const PONTOS = [[425, 466], [478, 365], [513, 410], [525, 449], [490, 530], [334, 583], [405, 607], [451, 601], [638, 502], [598, 541]], ANEIS = [[455, 444], [444, 353], [429, 553], [487, 580], [349, 657], [293, 634], [668, 555]];
+    const segs = [], juntas = [], comprimento = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (const l of LINHAS) for (let i = 0; i < l.length; i++) {
+      juntas.push(l[i]); if (!i) continue;
+      const a = l[i - 1], b = l[i], n = Math.ceil(comprimento(a, b) / 24);
+      for (let k = 0; k < n; k++) { const p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; segs.push([p(k / n), p((k + 1) / n)]); }
+    }
+    const matLuz = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), aux = new T.Object3D(), cor = new T.Color(), acesas = [];
+    const luzes = (geo, lista, poe) => {
+      const o = new T.InstancedMesh(geo, matLuz, lista.length), d = [];
+      lista.forEach((v, i) => { aux.position.set(0, 0, 0); aux.rotation.set(0, 0, 0); aux.scale.set(1, 1, 1); const [x, y] = poe(v); aux.updateMatrix(); o.setMatrixAt(i, aux.matrix); o.setColorAt(i, cor.set(VERDE)); d.push(Math.hypot(x - 640, y - 470) / 400); });
+      o.frustumCulled = false; trilha.add(o); acesas.push([o, d]);
+    };
+    const em = (x, y) => { aux.position.set(X(x), Y(y), FRENTE); return [x, y]; };
+    luzes(new T.BoxGeometry(1, .022, .024), segs, ([a, b]) => { aux.rotation.z = Math.atan2(a[1] - b[1], b[0] - a[0]); aux.scale.x = comprimento(a, b) * K; return em((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); });
+    luzes(new T.CylinderGeometry(.011, .011, .024, 12).rotateX(Math.PI / 2), juntas, v => em(...v));
+    luzes(new T.CylinderGeometry(.052, .052, .036, 28).rotateX(Math.PI / 2), PONTOS, v => em(...v));
+    luzes(new T.TorusGeometry(.056, .015, 10, 32), ANEIS, v => em(...v));
+    // brilho difuso das trilhas sobre o metal
+    const halo = textura(1024, 1024, c => {
+      c.translate(512, 512); c.scale(1.5, 1.5); c.translate(-470, -450); c.strokeStyle = c.fillStyle = '#4be352'; c.lineCap = c.lineJoin = 'round';
+      for (const [b, w, al] of [[26, 16, .55], [9, 9, .7]]) { c.filter = `blur(${b}px)`; c.globalAlpha = al; c.lineWidth = w; for (const l of LINHAS) { c.beginPath(); l.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } for (const [x, y] of [...PONTOS, ...ANEIS]) { c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); } }
+    });
+    const gh = new T.ShapeGeometry(trilha.userData.f), pv = gh.attributes.position, uv = gh.attributes.uv;
+    for (let i = 0; i < pv.count; i++) uv.setXY(i, ((pv.getX(i) / K + 565 - 470) * 1.5 + 512) / 1024, 1 - ((430 - pv.getY(i) / K - 450) * 1.5 + 512) / 1024);
+    const matHalo = new T.MeshBasicMaterial({ map: halo, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }); gh.scale(.985, .985, 1); malha(gh, matHalo, X(470) * .015, Y(450) * .015, FRENTE + .002, trilha);
+    // linhas de luz nas emendas, presas às peças lisas
+    const matEmenda = new T.MeshBasicMaterial({ color: 0x9dffa2, toneMapped: false });
+    const emenda = (pai, pts) => pts.forEach((b, i) => { malha(new T.CylinderGeometry(.017, .017, ESP + .05, 14).rotateX(Math.PI / 2), matEmenda, X(b[0]), Y(b[1]), 0, pai); if (!i) return; const a = pts[i - 1], o = caixa(comprimento(a, b) * K, .034, ESP + .05, matEmenda, X((a[0] + b[0]) / 2), Y((a[1] + b[1]) / 2), 0, pai); o.rotation.z = Math.atan2(a[1] - b[1], b[0] - a[0]); });
+    emenda(direita, [[663, 289], [606, 395], [704, 570]]); emenda(base3, [[832, 577], [553, 577], [486, 678]]);
+    const pecas = [trilha, topo, direita, base3];
+    marca3d = { g, mover(sep, acende, t) {
+      for (const o of pecas) { const { dir, giro } = o.userData; o.position.set(dir[0] * sep, dir[1] * sep, dir[2] * sep * 1.5); o.rotation.set(giro[0] * sep, giro[1] * sep, giro[2] * sep); }
+      // a luz nasce no centro do logo, corre até as bordas e depois segue pulsando
+      for (const [o, d] of acesas) { for (let i = 0; i < d.length; i++) { const l = suave(acende * 1.5 - d[i], 0, .35), onda = Math.pow(.5 + .5 * Math.sin((d[i] * 1.6 - t * .32) * 6.283), 6); cor.setRGB(.02 + l * (.06 + onda * .5), .07 + l * (.6 + onda * .33), .025 + l * (.08 + onda * .5)); o.setColorAt(i, cor); } o.instanceColor.needsUpdate = true; }
+      matHalo.opacity = acende * (.8 + Math.sin(t * 2) * .08); matEmenda.color.setRGB(.05 + acende * .4, .2 + acende * .8, .06 + acende * .42);
+    } };
+  }
+
   // ---------- onda de pontos ----------
   const NX = 110, NZ = 34, pos = new Float32Array(NX * NZ * 3);
   for (let i = 0, k = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { pos[k++] = (i / NX - .5) * 22; pos[k++] = 0; pos[k++] = -j * .4 + 2; }
@@ -275,7 +353,7 @@ const Cena = (() => {
 
   // ---------- poses ----------
   // x,y: posição na tela (-1 a 1); s: tamanho; rx,ry: giro; os demais afastam cada peça
-  const base = { x: -.46, y: 0, s: 1, rx: .38, ry: .5, rz: 0, abre: 108, tampo: 0, tecla: 0, placa: 0, bat: 0, ssd: 0, ram: 0, fundo: 0, velha: 0, tampa: 0, dob: 0, nb: 1, pc: 0, onda: 1, slot: 0,
+  const base = { x: -.46, y: 0, s: 1, rx: .38, ry: .5, rz: 0, abre: 108, tampo: 0, tecla: 0, placa: 0, bat: 0, ssd: 0, ram: 0, fundo: 0, velha: 0, tampa: 0, dob: 0, nb: 1, pc: 0, lg: 0, sep: 0, luz: 0, onda: 1, slot: 0,
     lTela: 0, lTecla: 0, lPlaca: 0, lDob: 0, lMod: 0 };
   const P3 = {
     inicio: { slot: 1, s: .97, rx: .34, ry: .5 },
@@ -286,7 +364,7 @@ const Cena = (() => {
     upgrade: { rx: .7, ry: -.45, s: .74, y: -.3, abre: 100, tampo: 2.5, tecla: 2.7, tampa: 2.5, ssd: .8, ram: .8, lMod: 1 },
     gamer: { nb: 0, pc: 1, rx: .12, ry: .5, s: .84, abre: 5 },
     explodido: { slot: 1, rx: .42, ry: -.55, s: .82, abre: 106, tampo: .62, tecla: .95, tampa: .62, placa: .2, fundo: -.4, bat: -.15, ssd: .2, ram: .2, y: 0, lPlaca: .5, lTecla: .4, lMod: .5 },
-    nucleo: { slot: 1, rx: .74, ry: .42, s: .78, y: 0, abre: 100, tampo: 2.5, tecla: 2.75, tampa: 2.5, lPlaca: 1 },
+    logo: { slot: 1, nb: 0, lg: 1, rx: .1, ry: -.36, s: 1, sep: 0, luz: 1 },
     costas: { slot: 1, rx: .3, ry: 2.62, s: .97, abre: 82 },
     marca: { slot: 1, rx: .2, ry: -.42, s: .97, abre: 104 },
     fora: { y: 2.6, onda: 0 },
@@ -318,7 +396,19 @@ const Cena = (() => {
   // Palco: um lugar da página com o seu próprio aparelho, que rola junto com ela. São as molduras e, no celular, também os serviços.
   // Serviços no computador: um só aparelho, que entra e sai com a página e muda de pose entre um trecho e outro.
   let palcos = [], passos = [], u = null, vu = 0, entrada = 0, forcaOnda = 1, limpo = false, chave = '';
+  // logo: monta-se ao abrir a página; rolando, as peças se separam, a luz corre pelas trilhas e tudo volta a se encaixar
+  let relogio = 0, q = null;
+  function verLogo(p, dt, desvio) {
+    const r = p.area(), alt = r.bottom - r.top; if (r.bottom < -alt * .3 || r.top > innerHeight * 1.2) return null;
+    const alvo = limitar(p.avanco()); q = q == null || calmo ? alvo : q + (alvo - q) * (1 - Math.exp(-dt * 9)); relogio += dt;
+    const chega = calmo ? 1 : suave(relogio, .1, 1.9), meio = calmo ? 0 : suave(q, .04, .42) * (1 - suave(q, .52, .94));
+    const a = { ...P3.logo, sep: Math.max(1 - chega, meio * .62), luz: calmo ? 1 : Math.min(suave(relogio, .9, 2.6), 1 - .8 * suave(q, 0, .2) + .8 * suave(q, .24, .6)) };
+    a.ry += calmo ? .2 : (1 - chega) * -.55 + suave(q, 0, .94) * .78; a.rx += meio * .16;
+    a.x = (r.left + r.right) / W - 1; a.y = 1 - ((r.top + r.bottom) / 2 + desvio) / H * 2;
+    a.s = Math.min((r.right - r.left) / 4.1, alt / 3.75) / H * 2 * MEIA * (1 - meio * .1); return a;
+  }
   function verPalco(p, dt, desvio) {
+    if (p.pose === 'logo') return verLogo(p, dt, desvio);
     const r = p.area(), alt = r.bottom - r.top, folga = estreito ? innerHeight * .15 : 0;
     if (r.bottom < -alt * .25 - folga || r.top > innerHeight + alt * .1 + folga) { p.t = null; return null; }
     const c = (r.top + r.bottom) / 2, t = calmo ? 1 : suave((innerHeight * 1.02 - c) / (innerHeight * .56));
@@ -331,7 +421,6 @@ const Cena = (() => {
     for (const k of [...ABERTAS, 'y', 's']) a[k] = ini[k] + (fim[k] - ini[k]) * pecas;
     a.ry += calmo ? 0 : (.5 - c / innerHeight) * .3;
     a.x = (r.left + r.right) / W - 1; a.y = 1 - (c + desvio) / H * 2 + (fim.slot ? -.04 : a.y * .45);
-    if (p.pose === 'nucleo') a.y -= .22 * alt / H;
     a.s *= Math.min((r.right - r.left) * (fim.slot ? 1 : .86), alt * (fim.slot ? 1.25 : .96)) / H * 2 * MEIA / 4.1;
     return a;
   }
@@ -387,16 +476,17 @@ const Cena = (() => {
     const t = calmo ? 0 : ms / 1000, bal = Math.sin(t * .9) * .025;
     onda.visible = !a;
     if (!a) {
-      nb.visible = pc.visible = false; mOnda.opacity = forcaOnda * .42;
+      nb.visible = pc.visible = false; if (marca3d) marca3d.g.visible = false; mOnda.opacity = forcaOnda * .42;
       const q = gOnda.attributes.position, s = scrollY * .0016; for (let i = 0, n = 0; i < NX; i++) for (let j = 0; j < NZ; j++, n++) q.array[n * 3 + 1] = Math.sin(i * .16 + t * .5 + s) * .32 + Math.cos(j * .3 + t * .35 + i * .05) * .26; q.needsUpdate = true;
       return render.render(cena, camera);
     }
     // na troca de aparelho, o notebook sai pela lateral e o PC sobe
-    for (const [g, v, dx, dy] of [[nb, a.nb, -1.5, 0], [pc, a.pc, 0, -2]]) {
+    for (const [g, v, dx, dy] of [[nb, a.nb, -1.5, 0], [pc, a.pc, 0, -2], ...(marca3d ? [[marca3d.g, a.lg, 0, 0]] : [])]) {
       g.visible = v > .01; g.position.set((a.x + (1 - v) * dx) * MEIA * camera.aspect, (a.y + (1 - v) * dy) * MEIA + bal, 0);
       g.scale.setScalar(a.s); g.rotation.set(a.rx, a.ry + Math.sin(t * .5) * .035, a.rz);
     }
     brilho.intensity = pc.visible ? 9 : 0; if (pc.visible) { pc.updateMatrixWorld(); pc.localToWorld(brilho.position.set(.2, .4, .4)); }
+    if (a.lg) { marca3d.mover(a.sep, a.luz, t); brilho.intensity = .4 * a.luz + a.sep * 4; brilho.position.copy(marca3d.g.position).setZ(1.5); return render.render(cena, camera); }
     miolo.position.y = -.75;
     fundo.position.y = a.fundo; bateria.position.y = a.bat; pcb.position.y = a.placa; tampo.position.y = a.tampo; teclado.position.y = a.tecla;
     pcb.visible = bateria.visible = a.tampo > .004 || a.tecla > .004 || a.fundo < -.004;
@@ -412,11 +502,13 @@ const Cena = (() => {
   // prepara todos os materiais e texturas antes de mostrar, para nada travar na primeira vez que aparece
   async function iniciar() {
     await Promise.race([document.fonts?.load('700 80px Montserrat'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
-    mostrar(api.texto || '');
-    nb.visible = pc.visible = velha.visible = onda.visible = true;
+    // a página Sobre só usa o logo: não prepara o notebook nem o desktop
+    const soLogo = palcos.length > 0 && palcos.every(p => p.pose === 'logo');
+    if (soLogo) montarLogo(); else mostrar(api.texto || '');
+    nb.visible = pc.visible = velha.visible = !soLogo; onda.visible = true;
     try { await render.compileAsync(cena, camera); } catch {}
     render.autoClear = false;
-    const tudo = { ...P3.explodido, ...P3.upgrade, velha: 1.5, pc: 1, x: 0, y: 0, s: .4 };
+    const tudo = soLogo ? { ...P3.logo, x: 0, y: 0, s: .4 } : { ...P3.explodido, ...P3.upgrade, velha: 1.5, pc: 1, x: 0, y: 0, s: .4 };
     render.clear(); desenhar(null, 0); desenhar(tudo, 0); sujo = true;
     requestAnimationFrame(ms => { ultimo = ms; quadro(ms); tela.classList.add('pronta'); });
   }

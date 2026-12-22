@@ -19,7 +19,7 @@
   // onde o 3D aparece: nas molduras e, nos serviços, ao lado do texto (no celular, acima dele)
   const palcos = $$('[data-pose]').map(e => {
     const pose = e.dataset.pose, vaga = $('[data-vaga]', e), texto = $('.conteudo', e);
-    if (vaga) return { pose, area: () => vaga.getBoundingClientRect() };
+    if (vaga) return { pose, area: () => vaga.getBoundingClientRect(), avanco: () => { const r = e.getBoundingClientRect(), sobra = r.height - innerHeight; return sobra > innerHeight * .3 ? (80 - r.top) / (sobra + 80) : scrollY / (innerHeight * .46); } };
     if (e.matches('.passo')) return { pose, e, area: () => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: texto.getBoundingClientRect().top }; } };
   }).filter(Boolean);
 
