@@ -43,6 +43,45 @@
   };
 
   const fundos = () => $$('.moldura canvas').forEach(racks);
+  // carrossel de marcas: anda sozinho, para com o mouse ou o foco em cima e pode ser puxado
+  const faixa = $('.carrossel');
+  if (faixa && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const lista = $('ul', faixa), pausa = $('.pausa'), RITMO = 46;
+    let larg = 0, x = 0, v = RITMO, ultimo = 0, parado = false, sobre = false, foco = false, toque = null, puxou = false, id = 0;
+    const listas = () => $$('ul', faixa);
+    function encher() {
+      larg = lista.getBoundingClientRect().width;
+      for (let n = listas().length; n < Math.ceil(faixa.clientWidth / larg) + 1; n++) {
+        const copia = lista.cloneNode(true); copia.setAttribute('aria-hidden', 'true'); $$('a', copia).forEach(e => e.tabIndex = -1); faixa.append(copia);
+      }
+    }
+    function andar(ms) {
+      id = requestAnimationFrame(andar);
+      const dt = Math.max(0, Math.min(.05, (ms - ultimo) / 1000)); ultimo = ms;
+      if (!toque) { v += ((parado || sobre || foco ? 0 : RITMO) - v) * (1 - Math.exp(-dt * 4)); x += v * dt; }
+      x = (x % larg + larg) % larg;
+      for (const l of listas()) l.style.transform = `translate3d(${-x}px,0,0)`;
+    }
+    faixa.classList.add('vivo'); pausa.hidden = false; encher(); addEventListener('resize', encher);
+    new IntersectionObserver(([e]) => { cancelAnimationFrame(id); if (e.isIntersecting) { ultimo = performance.now(); id = requestAnimationFrame(andar); } }).observe(faixa);
+    pausa.onclick = () => { parado = !parado; pausa.setAttribute('aria-label', parado ? 'Continuar o carrossel' : 'Pausar o carrossel'); $('path', pausa).setAttribute('d', parado ? 'M4 2l10 6-10 6z' : 'M3 2h3.500v12H3zM9.500 2H13v12H9.500z'); };
+    faixa.onpointerenter = e => sobre = e.pointerType === 'mouse';
+    faixa.onpointerleave = () => sobre = false;
+    faixa.onpointerdown = e => { if (e.button) return; puxou = false; toque = { id: e.pointerId, px: e.clientX, ini: e.clientX, ms: e.timeStamp }; };
+    addEventListener('pointermove', e => {
+      if (!toque || e.pointerId !== toque.id || !puxou && Math.abs(e.clientX - toque.ini) < 6) return;
+      if (!puxou) { puxou = true; faixa.classList.add('puxando'); faixa.setPointerCapture(e.pointerId); }
+      const d = toque.px - e.clientX, dt = Math.max(1, e.timeStamp - toque.ms) / 1000;
+      x += d; v += (Math.max(-2500, Math.min(2500, d / dt)) - v) * .4; toque.px = e.clientX; toque.ms = e.timeStamp;
+    });
+    const soltar = e => { if (!toque || e.pointerId !== toque.id) return; if (e.timeStamp - toque.ms > 90) v = 0; toque = null; faixa.classList.remove('puxando'); };
+    addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+    faixa.addEventListener('click', e => { if (puxou) { e.preventDefault(); puxou = false; } }, true);
+    // pelo teclado, a marca em foco vem para o meio
+    faixa.addEventListener('focusin', e => { if (!e.target.matches(':focus-visible')) return; foco = true; faixa.scrollLeft = 0; const r = e.target.getBoundingClientRect(), f = faixa.getBoundingClientRect(); x += r.left + r.width / 2 - f.left - f.width / 2; v = 0; });
+    faixa.addEventListener('focusout', () => foco = false);
+  }
+
   // só quando a largura muda: no celular, a barra de endereço dispara "resize" durante a rolagem
   let largura = innerWidth; addEventListener('resize', () => { if (innerWidth !== largura) { largura = innerWidth; fundos(); } }); fundos();
   if (Cena) { Cena.texto = document.body.dataset.marca || ''; Cena.cor(document.body.dataset.cor); Cena.palcos(palcos); Cena.iniciar(); }
